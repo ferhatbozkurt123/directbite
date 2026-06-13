@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DirectBite | P2P İstemci</title>
+    <!-- PWA Manifest & Icons -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#ff6b00">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+    <!-- Customer Onboarding Modal -->
+    <div id="customerOnboardingModal" class="onboarding-overlay hidden">
+        <div class="onboarding-modal">
+            <div class="onboarding-header">
+                <h2><i class="fa-solid fa-user-plus text-primary"></i> Hoşgeldiniz</h2>
+                <p>Sipariş verebilmek için lütfen bilgilerinizi tamamlayın.</p>
+            </div>
+            <div class="onboarding-body">
+                <div class="form-group">
+                    <label>Ad Soyad</label>
+                    <input type="text" id="custNameInput" placeholder="Örn: Ahmet Yılmaz">
+                </div>
+                <div class="form-group">
+                    <label>Telefon Numarası</label>
+                    <input type="tel" id="custPhoneInput" placeholder="Örn: 0555 123 4567">
+                </div>
+                <div class="form-group">
+                    <label>Teslimat Adresi</label>
+                    <textarea id="custAddressInput" rows="3" placeholder="Açık adresinizi giriniz..."></textarea>
+                </div>
+                <button class="btn btn-primary w-100" onclick="saveCustomerProfile()">Kaydet ve Başla</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="mobile-app">
+        <!-- Top App Bar -->
+        <header class="mobile-header">
+            <div class="brand">
+                <i class="fa-solid fa-pizza-slice text-primary"></i>
+                <h1>DirectBite</h1>
+            </div>
+            <div class="user-location">
+                <i class="fa-solid fa-network-wired"></i> <span id="current-location">Ağ Aranıyor...</span>
+            </div>
+        </header>
+
+        <!-- MAIN TABS CONTENT -->
+        <div class="tabs-container">
+            
+            <!-- TAB: DISCOVER (Node List) -->
+            <main id="tab-discover" class="tab-content active">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="node-search" placeholder="Restoran veya mutfak ara..." oninput="searchNodes()">
+                </div>
+                
+                <h3 class="section-title">Yakındaki Restoranlar</h3>
+                <div id="node-list" class="node-list">
+                    <div class="loading-spinner"><i class="fa-solid fa-circle-notch fa-spin"></i> P2P Ağı Taranıyor...</div>
+                </div>
+            </main>
+
+            <!-- TAB: RESTAURANT MENU -->
+            <main id="tab-menu" class="tab-content hidden">
+                <div class="restaurant-banner glass-card">
+                    <button class="btn-back" onclick="switchTab('discover')"><i class="fa-solid fa-arrow-left"></i></button>
+                    <div class="banner-info">
+                        <h2 id="active-restaurant-name">...</h2>
+                        <p id="active-restaurant-desc" class="muted">...</p>
+                        <div class="restaurant-meta">
+                            <span><i class="fa-solid fa-utensils"></i> <span id="active-cuisine"></span></span>
+                            <span><i class="fa-solid fa-circle-check text-success"></i> Komisyonsuz</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="menu-categories" class="category-tabs">
+                    <!-- Populated Dynamically -->
+                </div>
+
+                <div id="products-grid" class="products-grid">
+                    <!-- Populated Dynamically -->
+                </div>
+            </main>
+
+            <!-- TAB: CART & CHECKOUT -->
+            <main id="tab-cart" class="tab-content hidden">
+                <h2 class="page-title">Sepetim</h2>
+                
+                <div id="cart-items" class="cart-items">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-cart-flatbed"></i>
+                        <p>Sepetiniz boş.</p>
+                        <button class="btn btn-secondary mt-2" onclick="switchTab('discover')">Restoran Keşfet</button>
+                    </div>
+                </div>
+                
+                <div id="checkout-section" class="checkout-section hidden">
+                    <div class="cart-totals glass-card">
+                        <div class="total-row">
+                            <span>Ara Toplam</span>
+                            <span id="cart-subtotal">0.00 TL</span>
+                        </div>
+                        <div class="total-row highlight">
+                            <span>Ödenecek Tutar</span>
+                            <span id="cart-total" class="text-primary">0.00 TL</span>
+                        </div>
+                    </div>
+
+                    <div class="checkout-form glass-card">
+                        <h3 class="section-title">Teslimat Bilgileri</h3>
+                        <div class="form-group">
+                            <input type="text" id="cust-name" placeholder="Ad Soyad">
+                        </div>
+                        <div class="form-group">
+                            <input type="tel" id="cust-phone" placeholder="Telefon">
+                        </div>
+                        <div class="form-group">
+                            <textarea id="cust-address" rows="2" placeholder="Açık Adres"></textarea>
+                        </div>
+                        
+                        <h3 class="section-title mt-3">Ödeme</h3>
+                        <div class="payment-info">
+                            <i class="fa-solid fa-hand-holding-dollar text-primary"></i>
+                            <span>Kapıda Ödeme (Nakit veya Kart)</span>
+                            <input type="hidden" name="payment-method" value="0" checked>
+                        </div>
+
+                        <button id="btn-checkout" class="btn btn-primary btn-full btn-lg mt-3" onclick="checkoutOrder()">
+                            <i class="fa-solid fa-bolt"></i> Siparişi Tamamla
+                        </button>
+                    </div>
+                </div>
+            </main>
+
+            <!-- TAB: LIVE TRACKER -->
+            <main id="tab-tracker" class="tab-content hidden">
+                <h2 class="page-title">Siparişim</h2>
+                
+                <div id="no-active-order" class="empty-state">
+                    <i class="fa-solid fa-route"></i>
+                    <p>Aktif siparişiniz bulunmuyor.</p>
+                </div>
+
+                <div id="tracker-container" class="glass-card tracker-card hidden">
+                    <div class="tracker-header">
+                        <span class="order-id-label">#<span id="track-order-id">...</span></span>
+                        <div class="beacon-pulse green"></div>
+                    </div>
+                    
+                    <div class="tracker-status-box">
+                        <h3 id="tracker-status-title">Durum Bekleniyor...</h3>
+                        <p id="tracker-status-desc" class="muted">Bağlantı kuruluyor...</p>
+                        <span id="tracker-time" class="time-stamp">...</span>
+                    </div>
+
+                    <div class="tracker-stepper">
+                        <div class="step" id="step-Pending">
+                            <div class="step-icon"><i class="fa-solid fa-receipt"></i></div>
+                            <div class="step-label">Onay Bekliyor</div>
+                        </div>
+                        <div class="step" id="step-Accepted">
+                            <div class="step-icon"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="step-label">Kabul Edildi</div>
+                        </div>
+                        <div class="step" id="step-Preparing">
+                            <div class="step-icon"><i class="fa-solid fa-fire-burner"></i></div>
+                            <div class="step-label">Hazırlanıyor</div>
+                        </div>
+                        <div class="step" id="step-OutForDelivery">
+                            <div class="step-icon"><i class="fa-solid fa-motorcycle"></i></div>
+                            <div class="step-label">Yolda</div>
+                        </div>
+                        <div class="step" id="step-Delivered">
+                            <div class="step-icon"><i class="fa-solid fa-house-chimney-user"></i></div>
+                            <div class="step-label">Teslim Edildi</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary btn-full mt-3" onclick="closeTracker()">Takibi Kapat</button>
+                </div>
+                
+                <div id="past-orders-container" class="mt-3">
+                    <h3 class="section-title">Geçmiş Siparişlerim</h3>
+                    <div id="past-orders-list" class="node-list">
+                        <!-- Populated Dynamically -->
+                    </div>
+                </div>
+            </main>
+            
+        </div>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" id="nav-btn-discover" onclick="switchTab('discover')">
+                <i class="fa-solid fa-compass"></i>
+                <span>Keşfet</span>
+            </button>
+            <button class="nav-item" id="nav-btn-cart" onclick="switchTab('cart')">
+                <div class="nav-icon-wrapper">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span id="cart-badge" class="nav-badge hidden">0</span>
+                </div>
+                <span>Sepet</span>
+            </button>
+            <button class="nav-item" id="nav-btn-tracker" onclick="switchTab('tracker')">
+                <i class="fa-solid fa-route"></i>
+                <span>Siparişim</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- JavaScript Bundle -->
+    <script src="app.js?v=7"></script>
+    <script>
+      // Register Service Worker for PWA
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js');
+        });
+      }
+    </script>
+</body>
+</html>

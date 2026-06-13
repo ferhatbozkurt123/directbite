@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+option csharp_namespace = "DirectBite.Shared.Protos";
+
+package directbite.catalog;
+
+// Catalog gRPC Service - High-performance menu retrieval
+service CatalogGrpc {
+    // Get the full menu with all categories and products
+    rpc GetFullMenu (GetFullMenuRequest) returns (GetFullMenuResponse);
+    
+    // Get a single product by its ID
+    rpc GetProduct (GetProductRequest) returns (ProductReply);
+    
+    // Check product availability and stock
+    rpc CheckProductAvailability (CheckAvailabilityRequest) returns (CheckAvailabilityResponse);
+}
+
+message GetFullMenuRequest {
+    // Optional: filter by category
+    string category_id = 1;
+}
+
+message GetFullMenuResponse {
+    string restaurant_name = 1;
+    repeated CategoryReply categories = 2;
+}
+
+message CategoryReply {
+    string id = 1;
+    string name = 2;
+    string description = 3;
+    int32 display_order = 4;
+    repeated ProductReply products = 5;
+}
+
+message ProductReply {
+    string id = 1;
+    string name = 2;
+    string description = 3;
+    double price = 4;
+    string image_url = 5;
+    bool is_available = 6;
+    int32 stock_quantity = 7;
+    string ingredients = 8;
+    int32 preparation_time_minutes = 9;
+    string category_id = 10;
+}
+
+message GetProductRequest {
+    string product_id = 1;
+}
+
+message CheckAvailabilityRequest {
+    repeated ProductAvailabilityItem items = 1;
+}
+
+message ProductAvailabilityItem {
+    string product_id = 1;
+    int32 requested_quantity = 2;
+}
+
+message CheckAvailabilityResponse {
+    bool all_available = 1;
+    repeated ProductAvailabilityResult results = 2;
+}
+
+message ProductAvailabilityResult {
+    string product_id = 1;
+    bool is_available = 2;
+    int32 available_quantity = 3;
+    string product_name = 4;
+    double price = 5;
+}

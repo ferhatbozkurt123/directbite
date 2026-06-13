@@ -1,0 +1,187 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # INFRASTRUCTURE SERVICES
+  # ==========================================
+
+  # PostgreSQL for Catalog Service (Menu data)
+  postgres-catalog:
+    image: postgres:16-alpine
+    container_name: directbite-postgres-catalog
+    environment:
+      POSTGRES_DB: directbite_catalog
+      POSTGRES_USER: directbite
+      POSTGRES_PASSWORD: directbite_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U directbite -d directbite_catalog"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - directbite-network
+
+  # PostgreSQL for Order Service (Transaction data)
+  postgres-order:
+    image: postgres:16-alpine
+    container_name: directbite-postgres-order
+    environment:
+      POSTGRES_DB: directbite_order
+      POSTGRES_USER: directbite
+      POSTGRES_PASSWORD: directbite_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-order-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U directbite -d directbite_order"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - directbite-network
+
+  # Redis for Discovery Service (Node registry)
+  redis:
+    image: redis:7-alpine
+    container_name: directbite-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - directbite-network
+
+  # RabbitMQ Event Bus (Async messaging)
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: directbite-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    networks:
+      - directbite-network
+
+  # ==========================================
+  # MICROSERVICES
+  # ==========================================
+
+  # Node Discovery & Registry Service
+  discovery-service:
+    build:
+      context: ./src
+      dockerfile: Services/DirectBite.Discovery/Dockerfile
+    container_name: directbite-discovery
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Redis=redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - directbite-network
+
+  # Catalog & Menu Management Service
+  catalog-service:
+    build:
+      context: ./src
+      dockerfile: Services/DirectBite.Catalog/Dockerfile
+    container_name: directbite-catalog
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__CatalogDb=Host=postgres-catalog;Port=5432;Database=directbite_catalog;Username=directbite;Password=directbite_pass
+    depends_on:
+      postgres-catalog:
+        condition: service_healthy
+    networks:
+      - directbite-network
+
+  # Order Service Orchestrator
+  order-service:
+    build:
+      context: ./src
+      dockerfile: Services/DirectBite.Order/Dockerfile
+    container_name: directbite-order
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__OrderDb=Host=postgres-order;Port=5432;Database=directbite_order;Username=directbite;Password=directbite_pass
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+    depends_on:
+      postgres-order:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - directbite-network
+
+  # Event-Driven Notification Service
+  notification-service:
+    build:
+      context: ./src
+      dockerfile: Services/DirectBite.Notification/Dockerfile
+    container_name: directbite-notification
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=guest
+      - RabbitMQ__Password=guest
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - directbite-network
+
+  # API Gateway (Ocelot)
+  api-gateway:
+    build:
+      context: ./src
+      dockerfile: Gateway/DirectBite.ApiGateway/Dockerfile
+    container_name: directbite-gateway
+    ports:
+      - "5050:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    depends_on:
+      - discovery-service
+      - catalog-service
+      - order-service
+      - notification-service
+    networks:
+      - directbite-network
+
+# ==========================================
+# PERSISTENT VOLUMES
+# ==========================================
+volumes:
+  postgres-catalog-data:
+  postgres-order-data:
+  redis-data:
+  rabbitmq-data:
+
+# ==========================================
+# NETWORK
+# ==========================================
+networks:
+  directbite-network:
+    driver: bridge

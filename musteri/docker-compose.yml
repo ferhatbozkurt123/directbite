@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  # Customer Web App (Nginx Static Server)
+  directbite-pwa:
+    image: nginx:alpine
+    container_name: directbite-pwa-client
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/usr/share/nginx/html:ro

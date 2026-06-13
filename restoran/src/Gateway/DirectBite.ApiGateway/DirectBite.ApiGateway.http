@@ -1,0 +1,6 @@
+@DirectBite.ApiGateway_HostAddress = http://localhost:5187
+
+GET {{DirectBite.ApiGateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

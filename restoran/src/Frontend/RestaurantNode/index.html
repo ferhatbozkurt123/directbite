@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DirectBite | P2P Komisyonsuz Yemek Siparişi</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+    <!-- Restaurant Onboarding Modal -->
+    <div id="restOnboardingModal" class="onboarding-overlay hidden">
+        <div class="onboarding-modal glass-card">
+            <div class="onboarding-header">
+                <h2><i class="fa-solid fa-store text-primary"></i> Dükkan Kurulumu</h2>
+                <p>Ağa katılmak için lütfen restoran bilgilerinizi girin.</p>
+            </div>
+            <div class="onboarding-body">
+                <div class="form-group">
+                    <label>Restoran Adı</label>
+                    <input type="text" id="restNameInput" placeholder="Örn: Ferhat'ın P2P Mutfağı">
+                </div>
+                <div class="form-group">
+                    <label>Mutfak Türü</label>
+                    <input type="text" id="restCuisineInput" placeholder="Örn: Türk Mutfağı, Fast Food...">
+                </div>
+                <div class="form-group">
+                    <label>Kısa Açıklama</label>
+                    <textarea id="restDescInput" rows="2" placeholder="Restoranınızı anlatan kısa bir yazı..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-full mt-3" onclick="saveRestaurantProfile()">Dükkanı Aç</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Clean Dark Background -->
+    <div class="clean-bg"></div>
+
+    <!-- Live Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Outer App Wrapper -->
+    <div class="app-container">
+        <header class="app-header glass-card">
+            <div class="brand">
+                <div class="logo-icon"><i class="fa-solid fa-pizza-slice"></i></div>
+                <div class="brand-text">
+                    <h1>DirectBite</h1>
+                    <span class="badge badge-success">Restoran Paneli</span>
+                </div>
+            </div>
+            
+            <nav class="top-nav">
+                <button class="nav-btn active" onclick="switchRole('admin')" id="nav-admin">
+                    <i class="fa-solid fa-chart-line"></i> Siparişler
+                </button>
+                <button class="nav-btn" onclick="switchRole('settings')" id="nav-settings">
+                    <i class="fa-solid fa-gear"></i> Ayarlar & Menü
+                </button>
+            </nav>
+
+            <div class="header-status">
+                <div id="network-beacon" class="beacon-pulse green"></div>
+                <span id="network-status-text">Bağlı</span>
+            </div>
+        </header>
+
+        <!-- Main Body -->
+        <main class="app-main">
+
+            <!-- ================= SETTINGS & MENU VIEW ================= -->
+            <section id="settings-view" class="role-view hidden">
+                <div class="header-banner glass-card">
+                    <h2><i class="fa-solid fa-gear text-primary"></i> Ayarlar & Menü Yönetimi</h2>
+                    <p>Restoran bilgilerinizi ve menünüzü buradan yönetebilirsiniz.</p>
+                </div>
+                
+                <div class="dashboard-grid mt-4">
+                    <!-- Profile Settings -->
+                    <div class="glass-card">
+                        <h3>Dükkan Profili</h3>
+                        <div class="form-group mt-3">
+                            <label>Restoran Adı</label>
+                            <input type="text" id="setRestName">
+                        </div>
+                        <div class="form-group">
+                            <label>Mutfak Türü</label>
+                            <input type="text" id="setRestCuisine">
+                        </div>
+                        <div class="form-group">
+                            <label>Açıklama</label>
+                            <textarea id="setRestDesc" rows="3"></textarea>
+                        </div>
+                        <button class="btn btn-primary mt-2" onclick="updateRestaurantProfile()">Profili Güncelle</button>
+                    </div>
+
+                    <!-- Add Menu Item -->
+                    <div class="glass-card">
+                        <h3><i class="fa-solid fa-plus-circle text-success"></i> Yeni Ürün Ekle</h3>
+                        <div class="form-group mt-3">
+                            <label>Ürün Adı</label>
+                            <input type="text" id="newProdName" placeholder="Örn: İskender Kebap">
+                        </div>
+                        <div class="form-group">
+                            <label>Açıklama</label>
+                            <textarea id="newProdDesc" rows="2" placeholder="İçerik..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Fiyat (TL)</label>
+                            <input type="number" id="newProdPrice" placeholder="Örn: 250.00">
+                        </div>
+                        <button class="btn btn-success mt-2" onclick="addNewProduct()"><i class="fa-solid fa-check"></i> Ürünü Menüye Ekle</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= RESTAURANT DASHBOARD ================= -->
+            <section id="admin-view" class="role-view active">
+                <!-- Metrics Bar -->
+                <div class="metrics-grid">
+                    <div class="metric-card glass-card">
+                        <div class="metric-icon bg-primary"><i class="fa-solid fa-hourglass-start"></i></div>
+                        <div class="metric-info">
+                            <h4 id="metric-pending-count">0</h4>
+                            <p>Bekleyen Sipariş</p>
+                        </div>
+                    </div>
+                    <div class="metric-card glass-card">
+                        <div class="metric-icon bg-warning"><i class="fa-solid fa-fire"></i></div>
+                        <div class="metric-info">
+                            <h4 id="metric-preparing-count">0</h4>
+                            <p>Hazırlananlar</p>
+                        </div>
+                    </div>
+                    <div class="metric-card glass-card">
+                        <div class="metric-icon bg-success"><i class="fa-solid fa-truck-fast"></i></div>
+                        <div class="metric-info">
+                            <h4 id="metric-active-count">0</h4>
+                            <p>Aktif Dağıtım</p>
+                        </div>
+                    </div>
+                    <div class="metric-card glass-card">
+                        <div class="metric-icon bg-info"><i class="fa-solid fa-plug"></i></div>
+                        <div class="metric-info">
+                            <h4 id="metric-ws-connections">0</h4>
+                            <p>Aktif WebSocket Dinleyicisi</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Board Layout -->
+                <div class="admin-layout">
+                    <!-- Orders Flow Columns -->
+                    <div class="order-columns">
+                        <!-- Column 1: Pending & Accepted -->
+                        <div class="column glass-card">
+                            <h3 class="column-title"><span class="badge bg-danger" id="badge-incoming">0</span> Gelen Siparişler</h3>
+                            <div class="column-content" id="col-incoming">
+                                <!-- Order Cards dynamically placed -->
+                            </div>
+                        </div>
+
+                        <!-- Column 2: Preparing -->
+                        <div class="column glass-card">
+                            <h3 class="column-title"><span class="badge bg-warning" id="badge-preparing">0</span> Mutfakta (Hazırlananlar)</h3>
+                            <div class="column-content" id="col-preparing">
+                                <!-- Order Cards dynamically placed -->
+                            </div>
+                        </div>
+
+                        <!-- Column 3: Out For Delivery -->
+                        <div class="column glass-card">
+                            <h3 class="column-title"><span class="badge bg-primary" id="badge-delivery">0</span> Kuryede (Yoldakiler)</h3>
+                            <div class="column-content" id="col-delivery">
+                                <!-- Order Cards dynamically placed -->
+                            </div>
+                        </div>
+
+                        <!-- Column 4: Completed / Delivered -->
+                        <div class="column glass-card">
+                            <h3 class="column-title"><span class="badge bg-success" id="badge-completed">0</span> Son Teslim Edilenler</h3>
+                            <div class="column-content" id="col-completed">
+                                <!-- Order Cards dynamically placed -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>DirectBite Project © 2026. Hüseyin Çınar (201180005) & Ferhat Bozkurt (201180050).</p>
+            <div class="footer-links">
+                <a href="/api/gateway/info" target="_blank"><i class="fa-solid fa-server"></i> API Gateway Bilgisi</a>
+                <a href="/api/gateway/health" target="_blank"><i class="fa-solid fa-heartpulse"></i> Sistem Sağlığı</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- JavaScript Bundle -->
+    <script src="app.js?v=3"></script>
+</body>
+</html>
